@@ -34,3 +34,41 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Deployment (Managed vs Self-hosted)
+
+### Managed (Vercel)
+1. Import the repo to Vercel.
+2. Set Environment Variables for each Environment (Preview/Production):
+   - `MONGODB_URI`, `MONGODB_DB`, `NEXT_PUBLIC_SITE_URL`
+3. Click Deploy. Each PR gets a Preview URL. Merge to `main` to release.
+
+### Self-hosted (Docker + Nginx)
+1. Create a `.env` (copy from `.env.example`) on the server.
+2. Build and start with Docker Compose:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Nginx listens on `80` and proxies to the app on `3000`. Add TLS (e.g., Caddy/Traefik or Nginx + certbot) as needed.
+
+### CI/CD
+- GitHub Actions `ci.yml` runs lint, type-check, and build on PRs and pushes.
+- `docker-deploy.yml` builds and pushes an image to GHCR and can deploy via SSH.
+
+### Database Migrations
+- Migrations via `migrate-mongo`.
+- Local usage:
+  ```bash
+  npm run migrate:create add-users-index
+  npm run migrate:up
+  npm run migrate:status
+  # rollback
+  npm run migrate:down
+  ```
+- CI usage:
+  - `migrations.yml` runs after CI success on `main` (or manually via dispatch).
+  - `docker-deploy.yml` runs `migrate-mongo up` against production before rolling deploy.
+  - Set repository secrets: `MONGODB_URI`, `MONGODB_DB`.
+
+### Environment
+Copy `.env.example` to `.env.local` for local dev. Never commit real secrets.
